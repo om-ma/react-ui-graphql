@@ -15,7 +15,14 @@ import {
   Chip,
   Avatar,
   Button,
+  ToggleButtonGroup,
+  ToggleButton,
+  Tooltip,
+  Grid,
 } from '@mui/material';
+import ViewListIcon from '@mui/icons-material/ViewList';
+import ViewModuleIcon from '@mui/icons-material/ViewModule';
+import CourseTile from '../components/CourseTile';
 import {
   KeyboardArrowDown as KeyboardArrowDownIcon,
   KeyboardArrowUp as KeyboardArrowUpIcon,
@@ -148,9 +155,12 @@ const Row = ({ row }: { row: typeof courses[0] }) => {
   );
 };
 
+type ViewMode = 'table' | 'tiles';
+
 export default function CoursesPage() {
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(5);
+  const [viewMode, setViewMode] = useState<ViewMode>('table');
 
   const handleChangePage = (event: unknown, newPage: number) => {
     setPage(newPage);
@@ -161,57 +171,140 @@ export default function CoursesPage() {
     setPage(0);
   };
 
+  const handleViewModeChange = (
+    event: React.MouseEvent<HTMLElement>,
+    newViewMode: ViewMode | null,
+  ) => {
+    if (newViewMode !== null) {
+      setViewMode(newViewMode);
+    }
+  };
+
   return (
     <Box>
       <Box sx={{ 
         display: 'flex', 
         justifyContent: 'space-between', 
         alignItems: 'center', 
-        mb: 3 
+        mb: 3,
+        flexWrap: 'wrap',
+        gap: 2
       }}>
         <Typography variant="h4">Courses</Typography>
-        <Button 
-          variant="contained" 
-          startIcon={<AddIcon />}
-          onClick={() => {}}
-        >
-          Add Course
-        </Button>
+        <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
+          <ToggleButtonGroup
+            value={viewMode}
+            exclusive
+            onChange={handleViewModeChange}
+            aria-label="view mode"
+            size="small"
+          >
+            <ToggleButton value="table" aria-label="table view">
+              <Tooltip title="Table view">
+                <ViewListIcon />
+              </Tooltip>
+            </ToggleButton>
+            <ToggleButton value="tiles" aria-label="tile view">
+              <Tooltip title="Tile view">
+                <ViewModuleIcon />
+              </Tooltip>
+            </ToggleButton>
+          </ToggleButtonGroup>
+          <Button 
+            variant="contained" 
+            startIcon={<AddIcon />}
+            onClick={() => {}}
+          >
+            Add Course
+          </Button>
+        </Box>
       </Box>
       
-      <Paper sx={{ width: '100%', overflow: 'hidden', mb: 2 }}>
-        <TableContainer>
-          <Table aria-label="collapsible table">
-            <TableHead>
-              <TableRow>
-                <TableCell />
-                <TableCell>Course</TableCell>
-                <TableCell>Duration</TableCell>
-                <TableCell>Students</TableCell>
-                <TableCell>Level</TableCell>
-                <TableCell>Status</TableCell>
-                <TableCell>Actions</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {courses
-                .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
-                .map((row) => (
-                  <Row key={row.id} row={row} />
-                ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
-        <TablePagination
-          rowsPerPageOptions={[5, 10, 25]}
-          component="div"
-          count={courses.length}
-          rowsPerPage={rowsPerPage}
-          page={page}
-          onPageChange={handleChangePage}
-          onRowsPerPageChange={handleChangeRowsPerPage}
-        />
-      </Paper>
+      {viewMode === 'table' ? (
+        <Paper sx={{ width: '100%', overflow: 'hidden', mb: 2 }}>
+          <TableContainer>
+            <Table aria-label="collapsible table">
+              <TableHead>
+                <TableRow>
+                  <TableCell />
+                  <TableCell>Course</TableCell>
+                  <TableCell>Duration</TableCell>
+                  <TableCell>Students</TableCell>
+                  <TableCell>Level</TableCell>
+                  <TableCell>Status</TableCell>
+                  <TableCell>Actions</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {courses
+                  .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
+                  .map((row) => (
+                    <Row key={row.id} row={row} />
+                  ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+          <TablePagination
+            rowsPerPageOptions={[5, 10, 25]}
+            component="div"
+            count={courses.length}
+            rowsPerPage={rowsPerPage}
+            page={page}
+            onPageChange={handleChangePage}
+            onRowsPerPageChange={handleChangeRowsPerPage}
+          />
+        </Paper>
+      ) : (
+        <Box sx={{ 
+          width: '100%',
+          overflow: 'hidden',
+          px: { xs: 2, sm: 3 },
+          '& > div': {
+            display: 'grid',
+            gridTemplateColumns: {
+              xs: '1fr',
+              sm: 'repeat(auto-fill, minmax(300px, 1fr))',
+              md: 'repeat(auto-fill, minmax(320px, 1fr))'
+            },
+            gap: 3,
+            width: '100%',
+            m: 0,
+            p: 0,
+            '& > div': {
+              width: '100%',
+              maxWidth: '100%',
+              m: 0,
+              p: 0
+            }
+          }
+        }}>
+          <Box>
+            {courses
+              .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
+              .map((course) => (
+                <Box key={course.id}>
+                  <CourseTile course={course} />
+                </Box>
+              ))}
+          </Box>
+          <Box sx={{ 
+            mt: 2,
+            width: '100%',
+            overflowX: 'auto',
+            px: { xs: 2, sm: 3 }
+          }}>
+            <TablePagination
+              rowsPerPageOptions={[8, 16, 24]}
+              component="div"
+              count={courses.length}
+              rowsPerPage={rowsPerPage}
+              page={page}
+              onPageChange={handleChangePage}
+              onRowsPerPageChange={handleChangeRowsPerPage}
+            />
+          </Box>
+        </Box>
+      )}
     </Box>
   );
 }

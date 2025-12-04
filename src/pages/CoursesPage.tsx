@@ -15,13 +15,11 @@ import {
   Chip,
   Avatar,
   Button,
-  ToggleButtonGroup,
-  ToggleButton,
-  Tooltip,
-  Grid,
+  useTheme,
 } from '@mui/material';
-import ViewListIcon from '@mui/icons-material/ViewList';
+import TableChartIcon from '@mui/icons-material/TableChart';
 import ViewModuleIcon from '@mui/icons-material/ViewModule';
+import StarIcon from '@mui/icons-material/Star';
 import CourseTile from '../components/CourseTile';
 import {
   KeyboardArrowDown as KeyboardArrowDownIcon,
@@ -180,40 +178,56 @@ export default function CoursesPage() {
     }
   };
 
+  const theme = useTheme();
+  
   return (
-    <Box>
-      <Box sx={{ 
-        display: 'flex', 
-        justifyContent: 'space-between', 
-        alignItems: 'center', 
-        mb: 3,
-        flexWrap: 'wrap',
-        gap: 2
-      }}>
-        <Typography variant="h4">Courses</Typography>
-        <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-          <ToggleButtonGroup
-            value={viewMode}
-            exclusive
-            onChange={handleViewModeChange}
-            aria-label="view mode"
+    <Box sx={{ width: '100%', overflow: 'hidden', p: 2 }}>
+      <Box 
+        sx={{ 
+          display: 'flex', 
+          flexDirection: { xs: 'column', sm: 'row' },
+          justifyContent: 'space-between', 
+          alignItems: { xs: 'stretch', sm: 'center' },
+          gap: 2,
+          mb: 3,
+          '& > *': {
+            flex: { xs: '1 1 100%', sm: '0 0 auto' }
+          }
+        }}
+      >
+        <Typography variant="h5" component="h1" sx={{ mb: { xs: 1, sm: 0 } }}>
+          Courses
+        </Typography>
+        <Box sx={{ 
+          display: 'flex', 
+          gap: 1,
+          '& .MuiButton-root': {
+            flex: { xs: '1 1 50%', sm: '0 0 auto' },
+            whiteSpace: 'nowrap',
+            fontSize: { xs: '0.75rem', sm: '0.875rem' }
+          }
+        }}>
+          <Button
+            variant={viewMode === 'table' ? 'contained' : 'outlined'}
+            onClick={() => setViewMode('table')}
+            startIcon={<TableChartIcon />}
             size="small"
           >
-            <ToggleButton value="table" aria-label="table view">
-              <Tooltip title="Table view">
-                <ViewListIcon />
-              </Tooltip>
-            </ToggleButton>
-            <ToggleButton value="tiles" aria-label="tile view">
-              <Tooltip title="Tile view">
-                <ViewModuleIcon />
-              </Tooltip>
-            </ToggleButton>
-          </ToggleButtonGroup>
+            Table
+          </Button>
+          <Button
+            variant={viewMode === 'tiles' ? 'contained' : 'outlined'}
+            onClick={() => setViewMode('tiles')}
+            startIcon={<ViewModuleIcon />}
+            size="small"
+          >
+            Tiles
+          </Button>
           <Button 
             variant="contained" 
             startIcon={<AddIcon />}
-            onClick={() => {}}
+            size="small"
+            sx={{ ml: { xs: 0, sm: 1 } }}
           >
             Add Course
           </Button>
@@ -221,18 +235,30 @@ export default function CoursesPage() {
       </Box>
       
       {viewMode === 'table' ? (
-        <Paper sx={{ width: '100%', overflow: 'hidden', mb: 2 }}>
+        <Paper 
+          sx={{ 
+            width: '100%', 
+            overflow: 'auto',
+            mb: 2,
+            '& .MuiTable-root': {
+              minWidth: 800,
+              [theme.breakpoints.down('sm')]: {
+                minWidth: '100%',
+              }
+            }
+          }}
+        >
           <TableContainer>
-            <Table aria-label="collapsible table">
+            <Table aria-label="courses table" size="small">
               <TableHead>
                 <TableRow>
-                  <TableCell />
+                  <TableCell sx={{ width: 60 }} />
                   <TableCell>Course</TableCell>
-                  <TableCell>Duration</TableCell>
-                  <TableCell>Students</TableCell>
-                  <TableCell>Level</TableCell>
-                  <TableCell>Status</TableCell>
-                  <TableCell>Actions</TableCell>
+                  <TableCell sx={{ display: { xs: 'none', md: 'table-cell' } }}>Duration</TableCell>
+                  <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}>Students</TableCell>
+                  <TableCell sx={{ display: { xs: 'none', lg: 'table-cell' } }}>Rating</TableCell>
+                  <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}>Status</TableCell>
+                  <TableCell sx={{ width: 120 }}>Actions</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -257,36 +283,28 @@ export default function CoursesPage() {
       ) : (
         <Box sx={{ 
           width: '100%',
-          overflow: 'hidden',
-          px: { xs: 2, sm: 3 },
-          '& > div': {
-            display: 'grid',
-            gridTemplateColumns: {
-              xs: '1fr',
-              sm: 'repeat(auto-fill, minmax(300px, 1fr))',
-              md: 'repeat(auto-fill, minmax(320px, 1fr))'
-            },
-            gap: 3,
+          display: 'grid',
+          gridTemplateColumns: { 
+            xs: '1fr', 
+            sm: 'repeat(2, 1fr)', 
+            md: 'repeat(3, 1fr)',
+            lg: 'repeat(4, 1fr)' 
+          },
+          gap: 2,
+          '& > *': {
             width: '100%',
+            maxWidth: '100%',
             m: 0,
-            p: 0,
-            '& > div': {
-              width: '100%',
-              maxWidth: '100%',
-              m: 0,
-              p: 0
-            }
+            p: 0
           }
         }}>
-          <Box>
-            {courses
-              .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
-              .map((course) => (
-                <Box key={course.id}>
-                  <CourseTile course={course} />
-                </Box>
-              ))}
-          </Box>
+          {courses
+            .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
+            .map((course) => (
+              <Box key={course.id}>
+                <CourseTile course={course} />
+              </Box>
+            ))}
           <Box sx={{ 
             mt: 2,
             width: '100%',

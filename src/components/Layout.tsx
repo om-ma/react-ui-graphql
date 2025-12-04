@@ -32,19 +32,25 @@ const Main = styled("main", { shouldForwardProp: (prop) => prop !== "open" })<{
   open?: boolean;
 }>(({ theme, open }) => ({
   flexGrow: 1,
-  padding: theme.spacing(3),
-  transition: theme.transitions.create("margin", {
-    easing: theme.transitions.easing.sharp,
-    duration: theme.transitions.duration.leavingScreen,
-  }),
-  marginLeft: `-${drawerWidth}px`,
-  ...(open && {
-    transition: theme.transitions.create("margin", {
-      easing: theme.transitions.easing.easeOut,
-      duration: theme.transitions.duration.enteringScreen,
+  padding: theme.spacing(2),
+  marginTop: '64px', // Height of AppBar
+  marginLeft: 0,
+  width: '100%',
+  [theme.breakpoints.up('sm')]: {
+    padding: theme.spacing(3),
+    marginLeft: open ? `${drawerWidth}px` : 0,
+    width: open ? `calc(100% - ${drawerWidth}px)` : '100%',
+    transition: theme.transitions.create(['margin', 'width'], {
+      easing: theme.transitions.easing.sharp,
+      duration: theme.transitions.duration.leavingScreen,
     }),
-    marginLeft: 0,
-  }),
+    ...(open && {
+      transition: theme.transitions.create(['margin', 'width'], {
+        easing: theme.transitions.easing.easeOut,
+        duration: theme.transitions.duration.enteringScreen,
+      }),
+    }),
+  },
 }));
 
 const DrawerHeader = styled("div")(({ theme }) => ({
@@ -77,11 +83,22 @@ export default function Layout({ children }: LayoutProps) {
   };
 
   return (
-    <Box sx={{ display: "flex" }}>
+    <Box sx={{ display: 'flex', minHeight: '100vh' }}>
       <CssBaseline />
       <AppBar
         position="fixed"
-        sx={{ zIndex: (theme) => theme.zIndex.drawer + 1 }}
+        sx={{
+          width: '100%',
+          zIndex: (theme) => theme.zIndex.drawer + 1,
+          [theme.breakpoints.up('sm')]: {
+            width: open ? `calc(100% - ${drawerWidth}px)` : '100%',
+            marginLeft: open ? drawerWidth : 0,
+            transition: theme.transitions.create(['width', 'margin'], {
+              easing: theme.transitions.easing.sharp,
+              duration: theme.transitions.duration.enteringScreen,
+            }),
+          },
+        }}
       >
         <Toolbar>
           <IconButton
@@ -102,14 +119,28 @@ export default function Layout({ children }: LayoutProps) {
         sx={{
           width: drawerWidth,
           flexShrink: 0,
-          "& .MuiDrawer-paper": {
+          '& .MuiDrawer-paper': {
             width: drawerWidth,
-            boxSizing: "border-box",
+            boxSizing: 'border-box',
+            position: 'fixed',
+            top: '64px',
+            height: 'calc(100% - 64px)',
+            [theme.breakpoints.down('sm')]: {
+              width: '100%',
+              zIndex: theme.zIndex.drawer + 2,
+              '&:not(.MuiDrawer-open)': {
+                transform: 'translateX(-100%)',
+              },
+            },
           },
         }}
-        variant="persistent"
+        variant={theme.breakpoints.up('sm') ? 'persistent' : 'temporary'}
         anchor="left"
         open={open}
+        onClose={handleDrawerClose}
+        ModalProps={{
+          keepMounted: true,
+        }}
       >
         <DrawerHeader>
           <IconButton onClick={handleDrawerClose}>

@@ -6,6 +6,7 @@ import Layout from "./components/Layout";
 import Dashboard from "./pages";
 import CoursesPage from "./pages/CoursesPage";
 import SignInPage from "./pages/SignInPage";
+import CrudDashboard from "./crud-dashboard/CrudDashboard";
 
 const theme = createTheme({
   palette: {
@@ -29,18 +30,7 @@ const theme = createTheme({
 
 function App() {
   return (
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
-      <Router>
-        <Routes>
-          <Route path="/sign-in" element={<SignInPage />} />
-          <Route path="/" element={<Layout />}>
-            <Route index element={<Dashboard />} />
-            <Route path="courses" element={<CoursesPage />} />
-          </Route>
-        </Routes>
-      </Router>
-    </ThemeProvider>
+    <CrudDashboard />
   );
 }
 

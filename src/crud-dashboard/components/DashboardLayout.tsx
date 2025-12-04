@@ -53,7 +53,7 @@ export default function DashboardLayout() {
         position: 'relative',
         display: 'flex',
         overflow: 'hidden',
-        height: '100%',
+        height: '100vh',
         width: '100%',
       }}
     >

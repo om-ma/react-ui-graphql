@@ -7,6 +7,11 @@ import Dashboard from "./pages";
 import CoursesPage from "./pages/CoursesPage";
 import SignInPage from "./pages/SignInPage";
 import CrudDashboard from "./crud-dashboard/CrudDashboard";
+import DashboardLayout from "./crud-dashboard/components/DashboardLayout";
+import EmployeeList from "./crud-dashboard/components/EmployeeList";
+import EmployeeShow from "./crud-dashboard/components/EmployeeShow";
+import EmployeeCreate from "./crud-dashboard/components/EmployeeCreate";
+import EmployeeEdit from "./crud-dashboard/components/EmployeeEdit";
 
 const theme = createTheme({
   palette: {
@@ -30,7 +35,25 @@ const theme = createTheme({
 
 function App() {
   return (
-    <CrudDashboard />
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
+      <Router>
+        <Routes>
+          <Route path="signin" element={<SignInPage />} />
+          <Route path="/dashboard" element={
+            <CrudDashboard>
+              <DashboardLayout />
+            </CrudDashboard>
+          }>
+            <Route index element={<EmployeeList />} />
+            <Route path="employees" element={<EmployeeList />} />
+            <Route path="employees/:employeeId" element={<EmployeeShow />} />
+            <Route path="employees/new" element={<EmployeeCreate />} />
+            <Route path="employees/:employeeId/edit" element={<EmployeeEdit />} />
+          </Route>
+        </Routes>
+      </Router>
+    </ThemeProvider>
   );
 }
 

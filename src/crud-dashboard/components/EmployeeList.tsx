@@ -19,7 +19,7 @@ import AddIcon from '@mui/icons-material/Add';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
-import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDialogs } from '../hooks/useDialogs/useDialogs';
 import useNotifications from '../hooks/useNotifications/useNotifications';
 import {
@@ -162,12 +162,12 @@ export default function EmployeeList() {
   );
 
   const handleCreateClick = React.useCallback(() => {
-    navigate('/employees/new');
+    navigate('/dashboard/employees/new');
   }, [navigate]);
 
   const handleRowEdit = React.useCallback(
     (employee: Employee) => () => {
-      navigate(`/employees/${employee.id}/edit`);
+      navigate(`/dashboard/employees/${employee.id}/edit`);
     },
     [navigate],
   );

@@ -6,11 +6,14 @@ import IconButton from '@mui/material/IconButton';
 import Toolbar from '@mui/material/Toolbar';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
+import Button from '@mui/material/Button';
 import MenuIcon from '@mui/icons-material/Menu';
 import MenuOpenIcon from '@mui/icons-material/MenuOpen';
+import LogoutIcon from '@mui/icons-material/Logout';
 import Stack from '@mui/material/Stack';
 import { Link } from 'react-router-dom';
 import ThemeSwitcher from './ThemeSwitcher';
+import { useAuth } from '../../context/AuthContext';
 
 const AppBar = styled(MuiAppBar)(({ theme }) => ({
   borderWidth: 0,
@@ -45,10 +48,15 @@ export default function DashboardHeader({
   onToggleMenu,
 }: DashboardHeaderProps) {
   const theme = useTheme();
+  const { user, logout } = useAuth();
 
   const handleMenuOpen = React.useCallback(() => {
     onToggleMenu(!menuOpen);
   }, [menuOpen, onToggleMenu]);
+
+  const handleLogout = React.useCallback(() => {
+    logout();
+  }, [logout]);
 
   const getMenuIcon = React.useCallback(
     (isExpanded: boolean) => {
@@ -112,12 +120,36 @@ export default function DashboardHeader({
           <Stack
             direction="row"
             alignItems="center"
-            spacing={1}
+            spacing={2}
             sx={{ marginLeft: 'auto' }}
           >
+            <Stack direction="row" alignItems="center" spacing={1}>
+              <Typography variant="body2" color="text.secondary">
+                {user?.username || user?.email}
+              </Typography>
+            </Stack>
             <Stack direction="row" alignItems="center">
               <ThemeSwitcher />
             </Stack>
+            <Tooltip title="Logout" enterDelay={1000}>
+              <Button
+                size="small"
+                variant="outlined"
+                startIcon={<LogoutIcon />}
+                onClick={handleLogout}
+                sx={{
+                  textTransform: 'none',
+                  borderColor: 'divider',
+                  color: 'text.secondary',
+                  '&:hover': {
+                    borderColor: 'primary.main',
+                    color: 'primary.main',
+                  },
+                }}
+              >
+                Logout
+              </Button>
+            </Tooltip>
           </Stack>
         </Stack>
       </Toolbar>

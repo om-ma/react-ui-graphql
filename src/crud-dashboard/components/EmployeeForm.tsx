@@ -1,7 +1,6 @@
 import * as React from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Checkbox from '@mui/material/Checkbox';
 import FormControl from '@mui/material/FormControl';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import FormGroup from '@mui/material/FormGroup';
@@ -12,17 +11,14 @@ import MenuItem from '@mui/material/MenuItem';
 import Select, { SelectChangeEvent, SelectProps } from '@mui/material/Select';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
-import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
-import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
+import Chip from '@mui/material/Chip';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { useNavigate } from 'react-router-dom';
-import dayjs, { Dayjs } from 'dayjs';
-import type { Employee } from '../data/employees';
+import type { CreateEmployeeInput } from '../../types/employee';
 
 export interface EmployeeFormState {
-  values: Partial<Omit<Employee, 'id'>>;
-  errors: Partial<Record<keyof EmployeeFormState['values'], string>>;
+  values: Partial<CreateEmployeeInput>;
+  errors: Partial<Record<keyof CreateEmployeeInput, string>>;
 }
 
 export type FormFieldValue = string | string[] | number | boolean | File | null;
@@ -163,58 +159,48 @@ export default function EmployeeForm(props: EmployeeFormProps) {
             />
           </Grid>
           <Grid size={{ xs: 12, sm: 6 }} sx={{ display: 'flex' }}>
-            <LocalizationProvider dateAdapter={AdapterDayjs}>
-              <DatePicker
-                value={formValues.joinDate ? dayjs(formValues.joinDate) : null}
-                onChange={handleDateFieldChange('joinDate')}
-                name="joinDate"
-                label="Join date"
-                slotProps={{
-                  textField: {
-                    error: !!formErrors.joinDate,
-                    helperText: formErrors.joinDate ?? ' ',
-                    fullWidth: true,
-                  },
+            <TextField
+              value={formValues.class ?? ''}
+              onChange={handleTextFieldChange}
+              name="class"
+              label="Class"
+              error={!!formErrors.class}
+              helperText={formErrors.class ?? ' '}
+              fullWidth
+            />
+          </Grid>
+          <Grid size={{ xs: 12 }} sx={{ display: 'flex' }}>
+            <FormControl error={!!formErrors.subjects} fullWidth>
+              <InputLabel id="employee-subjects-label">Subjects (comma separated)</InputLabel>
+              <TextField
+                value={formValues.subjects?.join(', ') ?? ''}
+                onChange={(e) => {
+                  const subjectsArray = e.target.value.split(',').map(s => s.trim()).filter(s => s);
+                  onFieldChange('subjects', subjectsArray);
                 }}
-              />
-            </LocalizationProvider>
-          </Grid>
-          <Grid size={{ xs: 12, sm: 6 }} sx={{ display: 'flex' }}>
-            <FormControl error={!!formErrors.role} fullWidth>
-              <InputLabel id="employee-role-label">Department</InputLabel>
-              <Select
-                value={formValues.role ?? ''}
-                onChange={handleSelectFieldChange as SelectProps['onChange']}
-                labelId="employee-role-label"
-                name="role"
-                label="Department"
-                defaultValue=""
+                name="subjects"
+                label="Subjects (comma separated)"
+                error={!!formErrors.subjects}
+                helperText={formErrors.subjects ?? 'Enter subjects separated by commas'}
                 fullWidth
-              >
-                <MenuItem value="Market">Market</MenuItem>
-                <MenuItem value="Finance">Finance</MenuItem>
-                <MenuItem value="Development">Development</MenuItem>
-              </Select>
-              <FormHelperText>{formErrors.role ?? ' '}</FormHelperText>
-            </FormControl>
-          </Grid>
-          <Grid size={{ xs: 12, sm: 6 }} sx={{ display: 'flex' }}>
-            <FormControl>
-              <FormControlLabel
-                name="isFullTime"
-                control={
-                  <Checkbox
-                    size="large"
-                    checked={formValues.isFullTime ?? false}
-                    onChange={handleCheckboxFieldChange}
-                  />
-                }
-                label="Full-time"
+                placeholder="Math, Science, English"
               />
-              <FormHelperText error={!!formErrors.isFullTime}>
-                {formErrors.isFullTime ?? ' '}
-              </FormHelperText>
             </FormControl>
+            {formValues.subjects && formValues.subjects.length > 0 && (
+              <Box sx={{ mt: 1, display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                {formValues.subjects.map((subject, index) => (
+                  <Chip
+                    key={index}
+                    label={subject}
+                    onDelete={() => {
+                      const newSubjects = formValues.subjects?.filter((_, i) => i !== index) || [];
+                      onFieldChange('subjects', newSubjects);
+                    }}
+                    size="small"
+                  />
+                ))}
+              </Box>
+            )}
           </Grid>
         </Grid>
       </FormGroup>

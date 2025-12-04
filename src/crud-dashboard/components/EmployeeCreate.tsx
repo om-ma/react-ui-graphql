@@ -1,20 +1,16 @@
 import * as React from 'react';
 import { useNavigate } from 'react-router-dom';
 import useNotifications from '../hooks/useNotifications/useNotifications';
-import {
-  createOne as createEmployee,
-  validate as validateEmployee,
-  type Employee,
-} from '../data/employees';
+import { employeeService } from '../../services/employeeService';
+import { CreateEmployeeInput } from '../../types/employee';
 import EmployeeForm, {
   type FormFieldValue,
   type EmployeeFormState,
 } from './EmployeeForm';
 import PageContainer from './PageContainer';
 
-const INITIAL_FORM_VALUES: Partial<EmployeeFormState['values']> = {
-  role: 'Market',
-  isFullTime: true,
+const INITIAL_FORM_VALUES: Partial<CreateEmployeeInput> = {
+  subjects: [],
 };
 
 export default function EmployeeCreate() {
@@ -50,12 +46,27 @@ export default function EmployeeCreate() {
   );
 
   const handleFormFieldChange = React.useCallback(
-    (name: keyof EmployeeFormState['values'], value: FormFieldValue) => {
-      const validateField = async (values: Partial<EmployeeFormState['values']>) => {
-        const { issues } = validateEmployee(values);
+    (name: keyof CreateEmployeeInput, value: FormFieldValue) => {
+      const validateField = async (values: Partial<CreateEmployeeInput>) => {
+        const errors: Partial<Record<keyof CreateEmployeeInput, string>> = {};
+        
+        // Basic validation
+        if (!values.name || values.name.trim().length === 0) {
+          errors.name = 'Name is required';
+        }
+        if (!values.age || values.age <= 0) {
+          errors.age = 'Age must be a positive number';
+        }
+        if (!values.class || values.class.trim().length === 0) {
+          errors.class = 'Class is required';
+        }
+        if (!values.subjects || values.subjects.length === 0) {
+          errors.subjects = 'At least one subject is required';
+        }
+
         setFormErrors({
           ...formErrors,
-          [name]: issues?.find((issue) => issue.path?.[0] === name)?.message,
+          [name]: errors[name as keyof CreateEmployeeInput],
         });
       };
 
@@ -72,23 +83,45 @@ export default function EmployeeCreate() {
   }, [setFormValues]);
 
   const handleFormSubmit = React.useCallback(async () => {
-    const { issues } = validateEmployee(formValues);
-    if (issues && issues.length > 0) {
-      setFormErrors(
-        Object.fromEntries(issues.map((issue) => [issue.path?.[0], issue.message])),
-      );
+    // Validate all fields
+    const errors: Partial<Record<keyof CreateEmployeeInput, string>> = {};
+    
+    if (!formValues.name || formValues.name.trim().length === 0) {
+      errors.name = 'Name is required';
+    }
+    if (!formValues.age || formValues.age <= 0) {
+      errors.age = 'Age must be a positive number';
+    }
+    if (!formValues.class || formValues.class.trim().length === 0) {
+      errors.class = 'Class is required';
+    }
+    if (!formValues.subjects || formValues.subjects.length === 0) {
+      errors.subjects = 'At least one subject is required';
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setFormErrors(errors);
       return;
     }
+    
     setFormErrors({});
 
     try {
-      await createEmployee(formValues as Omit<Employee, 'id'>);
+      const createInput: CreateEmployeeInput = {
+        name: formValues.name!,
+        age: formValues.age!,
+        class: formValues.class!,
+        subjects: formValues.subjects!,
+      };
+
+      await employeeService.createEmployee(createInput);
+      
       notifications.show('Employee created successfully.', {
         severity: 'success',
         autoHideDuration: 3000,
       });
 
-      navigate('/employees');
+      navigate('/dashboard/employees');
     } catch (createError) {
       notifications.show(
         `Failed to create employee. Reason: ${(createError as Error).message}`,
@@ -104,7 +137,7 @@ export default function EmployeeCreate() {
   return (
     <PageContainer
       title="New Employee"
-      breadcrumbs={[{ title: 'Employees', path: '/employees' }, { title: 'New' }]}
+      breadcrumbs={[{ title: 'Employees', path: '/dashboard/employees' }, { title: 'New' }]}
     >
       <EmployeeForm
         formState={formState}

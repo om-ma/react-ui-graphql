@@ -122,9 +122,30 @@ export default function EmployeeCreate() {
       });
 
       navigate('/dashboard/employees');
-    } catch (createError) {
+    } catch (createError: any) {
+      const errorMessage = createError.message;
+      
+      // Handle authentication errors
+      if (errorMessage.includes('Authentication failed') || errorMessage.includes('Please log in again')) {
+        notifications.show('Your session has expired. Please log in again.', {
+          severity: 'warning',
+          autoHideDuration: 5000,
+        });
+        navigate('/signin');
+        return;
+      }
+      
+      // Handle admin access errors
+      if (errorMessage.includes('Access denied') || errorMessage.includes('Admin privileges required')) {
+        notifications.show('You do not have permission to create employees. Admin access required.', {
+          severity: 'error',
+          autoHideDuration: 5000,
+        });
+        return;
+      }
+      
       notifications.show(
-        `Failed to create employee. Reason: ${(createError as Error).message}`,
+        `Failed to create employee. Reason: ${errorMessage}`,
         {
           severity: 'error',
           autoHideDuration: 3000,

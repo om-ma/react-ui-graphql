@@ -4,12 +4,8 @@ import Box from '@mui/material/Box';
 import CircularProgress from '@mui/material/CircularProgress';
 import { useNavigate, useParams } from 'react-router-dom';
 import useNotifications from '../hooks/useNotifications/useNotifications';
-import {
-  getOne as getEmployee,
-  updateOne as updateEmployee,
-  validate as validateEmployee,
-  type Employee,
-} from '../data/employees';
+import { employeeService } from '../../services/employeeService';
+import { Employee, UpdateEmployeeInput } from '../../types/employee';
 import EmployeeForm, {
   type FormFieldValue,
   type EmployeeFormState,
@@ -58,10 +54,25 @@ function EmployeeEditForm({
   const handleFormFieldChange = React.useCallback(
     (name: keyof EmployeeFormState['values'], value: FormFieldValue) => {
       const validateField = async (values: Partial<EmployeeFormState['values']>) => {
-        const { issues } = validateEmployee(values);
+        const errors: Partial<Record<keyof EmployeeFormState['values'], string>> = {};
+        
+        // Basic validation
+        if (!values.name || values.name.trim().length === 0) {
+          errors.name = 'Name is required';
+        }
+        if (!values.age || values.age <= 0) {
+          errors.age = 'Age must be a positive number';
+        }
+        if (!values.class || values.class.trim().length === 0) {
+          errors.class = 'Class is required';
+        }
+        if (!values.subjects || values.subjects.length === 0) {
+          errors.subjects = 'At least one subject is required';
+        }
+
         setFormErrors({
           ...formErrors,
-          [name]: issues?.find((issue) => issue.path?.[0] === name)?.message,
+          [name]: errors[name as keyof EmployeeFormState['values']],
         });
       };
 
@@ -78,11 +89,24 @@ function EmployeeEditForm({
   }, [initialValues, setFormValues]);
 
   const handleFormSubmit = React.useCallback(async () => {
-    const { issues } = validateEmployee(formValues);
-    if (issues && issues.length > 0) {
-      setFormErrors(
-        Object.fromEntries(issues.map((issue) => [issue.path?.[0], issue.message])),
-      );
+    // Validate all fields
+    const errors: Partial<Record<keyof EmployeeFormState['values'], string>> = {};
+    
+    if (!formValues.name || formValues.name.trim().length === 0) {
+      errors.name = 'Name is required';
+    }
+    if (!formValues.age || formValues.age <= 0) {
+      errors.age = 'Age must be a positive number';
+    }
+    if (!formValues.class || formValues.class.trim().length === 0) {
+      errors.class = 'Class is required';
+    }
+    if (!formValues.subjects || formValues.subjects.length === 0) {
+      errors.subjects = 'At least one subject is required';
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setFormErrors(errors);
       return;
     }
     setFormErrors({});
@@ -94,10 +118,31 @@ function EmployeeEditForm({
         autoHideDuration: 3000,
       });
 
-      navigate('/employees');
-    } catch (editError) {
+      navigate('/dashboard/employees');
+    } catch (editError: any) {
+      const errorMessage = editError.message;
+      
+      // Handle authentication errors
+      if (errorMessage.includes('Authentication failed') || errorMessage.includes('Please log in again')) {
+        notifications.show('Your session has expired. Please log in again.', {
+          severity: 'warning',
+          autoHideDuration: 5000,
+        });
+        navigate('/signin');
+        return;
+      }
+      
+      // Handle admin access errors
+      if (errorMessage.includes('Access denied') || errorMessage.includes('Admin privileges required')) {
+        notifications.show('You do not have permission to edit employees. Admin access required.', {
+          severity: 'error',
+          autoHideDuration: 5000,
+        });
+        return;
+      }
+      
       notifications.show(
-        `Failed to edit employee. Reason: ${(editError as Error).message}`,
+        `Failed to edit employee. Reason: ${errorMessage}`,
         {
           severity: 'error',
           autoHideDuration: 3000,
@@ -114,13 +159,14 @@ function EmployeeEditForm({
       onSubmit={handleFormSubmit}
       onReset={handleFormReset}
       submitButtonLabel="Save"
-      backButtonPath={`/employees/${employeeId}`}
+      backButtonPath={`/dashboard/employees/${employeeId}`}
     />
   );
 }
 
 export default function EmployeeEdit() {
   const { employeeId } = useParams();
+  const navigate = useNavigate();
 
   const [employee, setEmployee] = React.useState<Employee | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
@@ -131,14 +177,23 @@ export default function EmployeeEdit() {
     setIsLoading(true);
 
     try {
-      const showData = await getEmployee(Number(employeeId));
+      const showData = await employeeService.getEmployee(employeeId!);
 
       setEmployee(showData);
-    } catch (showDataError) {
-      setError(showDataError as Error);
+    } catch (showDataError: any) {
+      const errorMessage = showDataError.message;
+      
+      // Handle authentication errors
+      if (errorMessage.includes('Authentication failed') || errorMessage.includes('Please log in again')) {
+        // Redirect to login page
+        navigate('/signin');
+        return;
+      }
+      
+      setError(showDataError);
     }
     setIsLoading(false);
-  }, [employeeId]);
+  }, [employeeId, navigate]);
 
   React.useEffect(() => {
     loadData();
@@ -146,7 +201,15 @@ export default function EmployeeEdit() {
 
   const handleSubmit = React.useCallback(
     async (formValues: Partial<EmployeeFormState['values']>) => {
-      const updatedData = await updateEmployee(Number(employeeId), formValues);
+      const updateInput: UpdateEmployeeInput = {
+        id: employeeId!,
+        name: formValues.name!,
+        age: formValues.age!,
+        class: formValues.class!,
+        subjects: formValues.subjects!,
+      };
+
+      const updatedData = await employeeService.updateEmployee(updateInput);
       setEmployee(updatedData);
     },
     [employeeId],
@@ -187,8 +250,8 @@ export default function EmployeeEdit() {
     <PageContainer
       title={`Edit Employee ${employeeId}`}
       breadcrumbs={[
-        { title: 'Employees', path: '/employees' },
-        { title: `Employee ${employeeId}`, path: `/employees/${employeeId}` },
+        { title: 'Employees', path: '/dashboard/employees' },
+        { title: `Employee ${employeeId}`, path: `/dashboard/employees/${employeeId}` },
         { title: 'Edit' },
       ]}
     >

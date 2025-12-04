@@ -203,9 +203,32 @@ export default function EmployeeList() {
             autoHideDuration: 3000,
           });
           loadData();
-        } catch (deleteError) {
+        } catch (deleteError: any) {
+          const errorMessage = deleteError.message;
+          
+          // Handle authentication errors
+          if (errorMessage.includes('Authentication failed') || errorMessage.includes('Please log in again')) {
+            notifications.show('Your session has expired. Please log in again.', {
+              severity: 'warning',
+              autoHideDuration: 5000,
+            });
+            navigate('/signin');
+            setIsLoading(false);
+            return;
+          }
+          
+          // Handle admin access errors
+          if (errorMessage.includes('Access denied') || errorMessage.includes('Admin privileges required')) {
+            notifications.show('You do not have permission to delete employees. Admin access required.', {
+              severity: 'error',
+              autoHideDuration: 5000,
+            });
+            setIsLoading(false);
+            return;
+          }
+          
           notifications.show(
-            `Failed to delete employee. Reason: ${(deleteError as Error).message}`,
+            `Failed to delete employee. Reason: ${errorMessage}`,
             {
               severity: 'error',
               autoHideDuration: 3000,
@@ -215,7 +238,7 @@ export default function EmployeeList() {
         setIsLoading(false);
       }
     },
-    [dialogs, notifications, loadData],
+    [dialogs, notifications, loadData, navigate],
   );
 
   const initialState = React.useMemo(

@@ -14,11 +14,13 @@ import TextField from '@mui/material/TextField';
 import Chip from '@mui/material/Chip';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { useNavigate } from 'react-router-dom';
-import type { CreateEmployeeInput } from '../../types/employee';
+import type { CreateEmployeeInput, UpdateEmployeeInput } from '../../types/employee';
+
+export type EmployeeFormValues = Partial<CreateEmployeeInput> & { id?: string };
 
 export interface EmployeeFormState {
-  values: Partial<CreateEmployeeInput>;
-  errors: Partial<Record<keyof CreateEmployeeInput, string>>;
+  values: EmployeeFormValues;
+  errors: Partial<Record<keyof EmployeeFormValues, string>>;
 }
 
 export type FormFieldValue = string | string[] | number | boolean | File | null;
@@ -175,7 +177,9 @@ export default function EmployeeForm(props: EmployeeFormProps) {
               <TextField
                 value={formValues.subjects?.join(', ') ?? ''}
                 onChange={(e) => {
-                  const subjectsArray = e.target.value.split(',').map(s => s.trim()).filter(s => s);
+                  const inputValue = e.target.value;
+                  // Split by comma and filter out empty strings, but allow typing
+                  const subjectsArray = inputValue.split(',').map(s => s.trim()).filter(s => s.length > 0 || inputValue.endsWith(','));
                   onFieldChange('subjects', subjectsArray);
                 }}
                 name="subjects"

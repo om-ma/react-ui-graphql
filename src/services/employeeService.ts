@@ -24,13 +24,38 @@ const getAuthenticatedClient = () => {
       });
 
       if (!response.ok) {
+        if (response.status === 401) {
+          throw new Error('Authentication failed. Please log in again.');
+        }
+        if (response.status === 403) {
+          throw new Error('Access denied. Admin privileges required for this operation.');
+        }
         throw new Error(`HTTP error! status: ${response.status}`);
       }
 
       const result = await response.json();
       
       if (result.errors) {
-        throw new Error(result.errors[0].message);
+        const error = result.errors[0];
+        
+        // Handle specific GraphQL errors
+        if (error.message.includes('Unauthorized') || error.message.includes('Authentication')) {
+          throw new Error('Authentication failed. Please log in again.');
+        }
+        
+        // Handle specific admin/role errors
+        if (
+          error.message.includes('required roles: ADMIN') ||
+          error.message.includes('does not have the required roles') ||
+          error.extensions?.code === 'FORBIDDEN' ||
+          error.message.includes('Forbidden') ||
+          error.message.includes('admin') ||
+          error.message.includes('access')
+        ) {
+          throw new Error('Access denied. Admin privileges required for this operation.');
+        }
+        
+        throw new Error(error.message);
       }
 
       return result.data;

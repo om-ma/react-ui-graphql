@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Box,
@@ -22,28 +22,73 @@ import {
   Google as GoogleIcon,
   GitHub as GitHubIcon,
 } from '@mui/icons-material';
+import { gqlClient } from '../graphql/simpleClient';
+import { useAuth } from '../context/AuthContext';
+import { LoginInput } from '../types/auth';
 
 export default function SignIn() {
   const navigate = useNavigate();
+  const { login, isAuthenticated } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
+  // Redirect authenticated users to dashboard
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate('/dashboard', { replace: true });
+    }
+  }, [isAuthenticated, navigate]);
+
+  // Don't render the sign-in form if user is authenticated
+  if (isAuthenticated) {
+    return null;
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setIsLoading(true);
     
+    if (!email || !password) {
+      setError('Please enter both email and password.');
+      setIsLoading(false);
+      return;
+    }
+
     try {
-      // TODO: Implement actual authentication
-      console.log('Signing in with:', { email, password });
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      navigate('/');
-    } catch (err) {
-      setError('Failed to sign in. Please check your credentials and try again.');
+      const mutation = `
+        mutation Login($loginInput: LoginInput!) {
+          login(loginInput: $loginInput) {
+            token
+            user {
+              id
+              email
+              username
+              roles
+              createdAt
+              updatedAt
+            }
+          }
+        }
+      `;
+
+      const variables = {
+        loginInput: {
+          email,
+          password,
+        },
+      };
+
+      const response = await gqlClient.request(mutation, variables);
+      const { token, user } = response.login;
+      
+      login(token, user);
+      navigate('/dashboard/employees');
+    } catch (err: any) {
+      setError(err.response?.errors?.[0]?.message || 'Failed to sign in. Please check your credentials and try again.');
     } finally {
       setIsLoading(false);
     }

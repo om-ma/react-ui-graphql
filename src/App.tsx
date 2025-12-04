@@ -2,9 +2,6 @@ import React from "react";
 import { ThemeProvider, createTheme } from "@mui/material/styles";
 import CssBaseline from "@mui/material/CssBaseline";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-import Layout from "./components/Layout";
-import Dashboard from "./pages";
-import CoursesPage from "./pages/CoursesPage";
 import SignInPage from "./pages/SignInPage";
 import CrudDashboard from "./crud-dashboard/CrudDashboard";
 import DashboardLayout from "./crud-dashboard/components/DashboardLayout";
@@ -12,6 +9,9 @@ import EmployeeList from "./crud-dashboard/components/EmployeeList";
 import EmployeeShow from "./crud-dashboard/components/EmployeeShow";
 import EmployeeCreate from "./crud-dashboard/components/EmployeeCreate";
 import EmployeeEdit from "./crud-dashboard/components/EmployeeEdit";
+import { AuthProvider } from "./context/AuthContext";
+import { ProtectedRoute } from "./components/ProtectedRoute";
+import { RootRedirect } from "./components/RootRedirect";
 
 const theme = createTheme({
   palette: {
@@ -35,25 +35,30 @@ const theme = createTheme({
 
 function App() {
   return (
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
-      <Router>
-        <Routes>
-          <Route path="signin" element={<SignInPage />} />
-          <Route path="/dashboard" element={
-            <CrudDashboard>
-              <DashboardLayout />
-            </CrudDashboard>
-          }>
-            <Route index element={<EmployeeList />} />
-            <Route path="employees" element={<EmployeeList />} />
-            <Route path="employees/:employeeId" element={<EmployeeShow />} />
-            <Route path="employees/new" element={<EmployeeCreate />} />
-            <Route path="employees/:employeeId/edit" element={<EmployeeEdit />} />
-          </Route>
-        </Routes>
-      </Router>
-    </ThemeProvider>
+    <AuthProvider>
+      <ThemeProvider theme={theme}>
+        <CssBaseline />
+        <Router>
+          <Routes>
+            <Route path="/" element={<RootRedirect />} />
+            <Route path="signin" element={<SignInPage />} />
+            <Route path="/dashboard" element={
+              <ProtectedRoute>
+                <CrudDashboard>
+                  <DashboardLayout />
+                </CrudDashboard>
+              </ProtectedRoute>
+            }>
+              <Route index element={<EmployeeList />} />
+              <Route path="employees" element={<EmployeeList />} />
+              <Route path="employees/:employeeId" element={<EmployeeShow />} />
+              <Route path="employees/new" element={<EmployeeCreate />} />
+              <Route path="employees/:employeeId/edit" element={<EmployeeEdit />} />
+            </Route>
+          </Routes>
+        </Router>
+      </ThemeProvider>
+    </AuthProvider>
   );
 }
 

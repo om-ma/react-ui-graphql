@@ -13,6 +13,7 @@ import Typography from '@mui/material/Typography';
 import Chip from '@mui/material/Chip';
 import Grid from '@mui/material/Grid';
 import CircularProgress from '@mui/material/CircularProgress';
+import Collapse from '@mui/material/Collapse';
 import {
   DataGrid,
   GridActionsCellItem,
@@ -29,6 +30,7 @@ import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import GridViewIcon from '@mui/icons-material/GridView';
 import ViewListIcon from '@mui/icons-material/ViewList';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDialogs } from '../hooks/useDialogs/useDialogs';
 import useNotifications from '../hooks/useNotifications/useNotifications';
@@ -72,6 +74,7 @@ export default function EmployeeList() {
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<Error | null>(null);
   const [viewMode, setViewMode] = React.useState<'grid' | 'tile'>('grid');
+  const [expandedTiles, setExpandedTiles] = React.useState<Record<string, boolean>>({});
 
   const handlePaginationModelChange = React.useCallback(
     (model: GridPaginationModel) => {
@@ -259,6 +262,16 @@ export default function EmployeeList() {
     [],
   );
 
+  const handleToggleTileExpansion = React.useCallback(
+    (employeeId: string) => () => {
+      setExpandedTiles((prev) => ({
+        ...prev,
+        [employeeId]: !prev[employeeId],
+      }));
+    },
+    [],
+  );
+
   const columns = React.useMemo<GridColDef[]>(
     () => [
       { field: 'id', headerName: 'ID', width: 80 },
@@ -325,71 +338,114 @@ export default function EmployeeList() {
   );
 
   const EmployeeTile = React.useCallback(
-    ({ employee }: { employee: Employee }) => (
-      <Card sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-        <CardContent sx={{ flex: 1 }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
-            <Typography variant="h6" component="div">
-              {employee.name}
-            </Typography>
-            <Box sx={{ display: 'flex', gap: 0.5 }}>
-              <IconButton size="small" onClick={handleRowEdit(employee)}>
-                <EditIcon fontSize="small" />
-              </IconButton>
-              <IconButton size="small" onClick={handleRowDelete(employee)}>
-                <DeleteIcon fontSize="small" />
-              </IconButton>
+    ({ employee }: { employee: Employee }) => {
+      const isExpanded = expandedTiles[employee.id.toString()];
+      
+      return (
+        <Card 
+          sx={{ 
+            height: '100%', 
+            display: 'flex', 
+            flexDirection: 'column',
+            transition: 'all 0.3s ease',
+            boxShadow: isExpanded ? 4 : 1,
+            transform: isExpanded ? 'scale(1.02)' : 'scale(1)',
+          }}
+        >
+          <CardContent sx={{ flex: 1 }}>
+            {/* Header with name and actions */}
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
+              <Typography variant="h6" component="div">
+                {employee.name}
+              </Typography>
+              <Box sx={{ display: 'flex', gap: 0.5 }}>
+                <IconButton size="small" onClick={handleRowEdit(employee)}>
+                  <EditIcon fontSize="small" />
+                </IconButton>
+                <IconButton size="small" onClick={handleRowDelete(employee)}>
+                  <DeleteIcon fontSize="small" />
+                </IconButton>
+                <IconButton 
+                  size="small" 
+                  onClick={handleToggleTileExpansion(employee.id.toString())}
+                  sx={{ 
+                    transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
+                    transition: 'transform 0.3s ease'
+                  }}
+                >
+                  <ExpandMoreIcon fontSize="small" />
+                </IconButton>
+              </Box>
             </Box>
-          </Box>
-          
-          <Box sx={{ mb: 2 }}>
-            <Typography variant="body2" color="text.secondary">
-              ID: {employee.id}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              Age: {employee.age}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              Class: {employee.class}
-            </Typography>
-          </Box>
-
-          <Box sx={{ mb: 2 }}>
-            <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-              Subjects
-            </Typography>
-            <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
-              {employee.subjects.map((subject, index) => (
-                <Chip key={index} label={subject} size="small" variant="outlined" />
-              ))}
+            
+            {/* Brief Summary - Always Visible */}
+            <Box sx={{ mb: 2 }}>
+              <Typography variant="body2" color="text.secondary" gutterBottom>
+                ID: {employee.id} • Age: {employee.age} • Class: {employee.class}
+              </Typography>
+              <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', mb: 1 }}>
+                {employee.subjects.slice(0, 3).map((subject, index) => (
+                  <Chip key={index} label={subject} size="small" variant="outlined" />
+                ))}
+                {employee.subjects.length > 3 && (
+                  <Chip label={`+${employee.subjects.length - 3} more`} size="small" variant="outlined" />
+                )}
+              </Box>
+              <Typography variant="body2" color="text.secondary">
+                Attendance: {employee.attendance && employee.attendance.length > 0 
+                  ? `${employee.attendance.filter(Boolean).length}/${employee.attendance.length} days present`
+                  : 'No data'
+                }
+              </Typography>
             </Box>
-          </Box>
 
-          <Box sx={{ mb: 2 }}>
-            <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-              Attendance
-            </Typography>
-            <Typography variant="body2">
-              {employee.attendance && employee.attendance.length > 0 
-                ? `${employee.attendance.filter(Boolean).length}/${employee.attendance.length} days present`
-                : 'No attendance data'
-              }
-            </Typography>
-          </Box>
+            {/* Expanded Details - Only Visible When Expanded */}
+            {isExpanded && (
+              <Collapse in={isExpanded} timeout="auto" unmountOnExit>
+                <Box sx={{ 
+                  mt: 2, 
+                  pt: 2, 
+                  borderTop: '1px solid',
+                  borderColor: 'divider'
+                }}>
+                  <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                    All Subjects
+                  </Typography>
+                  <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', mb: 2 }}>
+                    {employee.subjects.map((subject, index) => (
+                      <Chip key={index} label={subject} size="small" color="primary" variant="filled" />
+                    ))}
+                  </Box>
 
-          <Box sx={{ mt: 'auto' }}>
-            <Typography variant="caption" color="text.secondary">
-              Created: {employee.createdAt ? new Date(employee.createdAt).toLocaleDateString() : 'N/A'}
-            </Typography>
-            <br />
-            <Typography variant="caption" color="text.secondary">
-              Updated: {employee.updatedAt ? new Date(employee.updatedAt).toLocaleDateString() : 'N/A'}
-            </Typography>
-          </Box>
-        </CardContent>
-      </Card>
-    ),
-    [handleRowEdit, handleRowDelete],
+                  <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                    Detailed Attendance
+                  </Typography>
+                  <Typography variant="body2" sx={{ mb: 2 }}>
+                    {employee.attendance && employee.attendance.length > 0 
+                      ? `Present on ${employee.attendance.filter(Boolean).length} out of ${employee.attendance.length} days (${Math.round((employee.attendance.filter(Boolean).length / employee.attendance.length) * 100)}% attendance rate)`
+                      : 'No attendance data available'
+                    }
+                  </Typography>
+
+                  <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                    Record Information
+                  </Typography>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                    <Typography variant="caption" color="text.secondary">
+                      Created: {employee.createdAt ? new Date(employee.createdAt).toLocaleString() : 'N/A'}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      Last Updated: {employee.updatedAt ? new Date(employee.updatedAt).toLocaleString() : 'N/A'}
+                    </Typography>
+                  </Box>
+                </Box>
+              </Collapse>
+            )}
+          </CardContent>
+        </Card>
+      );
+    },
+    [expandedTiles, handleRowEdit, handleRowDelete, handleToggleTileExpansion],
   );
 
   const pageTitle = 'Employees';

@@ -22,11 +22,8 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDialogs } from '../hooks/useDialogs/useDialogs';
 import useNotifications from '../hooks/useNotifications/useNotifications';
-import {
-  deleteOne as deleteEmployee,
-  getMany as getEmployees,
-  type Employee,
-} from '../data/employees';
+import { employeeService } from '../../services/employeeService';
+import { Employee } from '../../types/employee';
 import PageContainer from './PageContainer';
 
 const INITIAL_PAGE_SIZE = 10;
@@ -127,15 +124,27 @@ export default function EmployeeList() {
     setIsLoading(true);
 
     try {
-      const listData = await getEmployees({
-        paginationModel,
-        sortModel,
-        filterModel,
+      // Convert pagination model (0-based) to API pagination (1-based)
+      const pagination = {
+        page: paginationModel.page + 1,
+        limit: paginationModel.pageSize,
+        sortBy: sortModel[0]?.field || 'createdAt',
+        sortOrder: sortModel[0]?.sort === 'asc' ? 'ASC' : sortModel[0]?.sort === 'desc' ? 'DESC' : 'DESC',
+      };
+
+      // Convert filter model to API filters
+      const filters: any = {};
+      filterModel.items.forEach((item) => {
+        if (item.field && item.value !== undefined) {
+          filters[item.field] = item.value;
+        }
       });
 
+      const response = await employeeService.getEmployeesPaginated(filters, pagination);
+
       setRowsState({
-        rows: listData.items,
-        rowCount: listData.itemCount,
+        rows: response.employees,
+        rowCount: response.total,
       });
     } catch (listDataError) {
       setError(listDataError as Error);
@@ -187,7 +196,7 @@ export default function EmployeeList() {
       if (confirmed) {
         setIsLoading(true);
         try {
-          await deleteEmployee(Number(employee.id));
+          await employeeService.deleteEmployee(employee.id);
 
           notifications.show('Employee deleted successfully.', {
             severity: 'success',
@@ -196,7 +205,7 @@ export default function EmployeeList() {
           loadData();
         } catch (deleteError) {
           notifications.show(
-            `Failed to delete employee. Reason:' ${(deleteError as Error).message}`,
+            `Failed to delete employee. Reason: ${(deleteError as Error).message}`,
             {
               severity: 'error',
               autoHideDuration: 3000,
@@ -218,24 +227,45 @@ export default function EmployeeList() {
 
   const columns = React.useMemo<GridColDef[]>(
     () => [
-      { field: 'id', headerName: 'ID' },
+      { field: 'id', headerName: 'ID', width: 80 },
       { field: 'name', headerName: 'Name', width: 140 },
-      { field: 'age', headerName: 'Age', type: 'number' },
+      { field: 'age', headerName: 'Age', type: 'number', width: 80 },
       {
-        field: 'joinDate',
-        headerName: 'Join date',
+        field: 'class',
+        headerName: 'Class',
+        width: 120,
+      },
+      {
+        field: 'subjects',
+        headerName: 'Subjects',
+        width: 200,
+        valueGetter: (value) => value ? value.join(', ') : '',
+      },
+      {
+        field: 'attendance',
+        headerName: 'Attendance',
+        width: 120,
+        valueGetter: (value) => {
+          if (!value || value.length === 0) return 'No data';
+          const present = value.filter(Boolean).length;
+          const total = value.length;
+          return `${present}/${total} present`;
+        },
+      },
+      {
+        field: 'createdAt',
+        headerName: 'Created',
         type: 'date',
         valueGetter: (value) => value && new Date(value),
         width: 140,
       },
       {
-        field: 'role',
-        headerName: 'Department',
-        type: 'singleSelect',
-        valueOptions: ['Market', 'Finance', 'Development'],
-        width: 160,
+        field: 'updatedAt',
+        headerName: 'Updated',
+        type: 'date',
+        valueGetter: (value) => value && new Date(value),
+        width: 140,
       },
-      { field: 'isFullTime', headerName: 'Full-time', type: 'boolean' },
       {
         field: 'actions',
         type: 'actions',

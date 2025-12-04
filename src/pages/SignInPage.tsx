@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import {
   Box,
   Button,
@@ -7,8 +7,6 @@ import {
   Typography,
   Container,
   Paper,
-  Link,
-  Divider,
   InputAdornment,
   IconButton,
   Alert,
@@ -19,12 +17,11 @@ import {
   Lock as LockIcon,
   Visibility,
   VisibilityOff,
-  Google as GoogleIcon,
-  GitHub as GitHubIcon,
 } from '@mui/icons-material';
 import { gqlClient } from '../graphql/simpleClient';
 import { useAuth } from '../context/AuthContext';
 import { LoginInput } from '../types/auth';
+import { authService } from '../services/authService';
 
 export default function SignIn() {
   const navigate = useNavigate();
@@ -59,31 +56,13 @@ export default function SignIn() {
     }
 
     try {
-      const mutation = `
-        mutation Login($loginInput: LoginInput!) {
-          login(loginInput: $loginInput) {
-            token
-            user {
-              id
-              email
-              username
-              roles
-              createdAt
-              updatedAt
-            }
-          }
-        }
-      `;
-
-      const variables = {
-        loginInput: {
-          email,
-          password,
-        },
+      const loginInput: LoginInput = {
+        email,
+        password,
       };
 
-      const response = await gqlClient.request(mutation, variables);
-      const { token, user } = response.login;
+      const response = await authService.login(loginInput);
+      const { token, user } = response;
       
       login(token, user);
       navigate('/dashboard/employees');
@@ -92,16 +71,6 @@ export default function SignIn() {
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const handleGoogleSignIn = () => {
-    // TODO: Implement Google OAuth
-    console.log('Google sign in');
-  };
-
-  const handleGitHubSignIn = () => {
-    // TODO: Implement GitHub OAuth
-    console.log('GitHub sign in');
   };
 
   return (
@@ -184,19 +153,13 @@ export default function SignIn() {
               }}
             />
             
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
-              <Link href="#" variant="body2" underline="hover">
-                Forgot password?
-              </Link>
-            </Box>
-            
             <Button
               type="submit"
               fullWidth
               variant="contained"
               disabled={isLoading}
               sx={{
-                mt: 1,
+                mt: 3,
                 mb: 2,
                 py: 1.5,
                 borderRadius: 1,
@@ -211,42 +174,10 @@ export default function SignIn() {
               )}
             </Button>
             
-            <Divider sx={{ my: 3 }}>OR</Divider>
-            
-            <Box sx={{ display: 'flex', gap: 2, mb: 3 }}>
-              <Button
-                fullWidth
-                variant="outlined"
-                startIcon={<GoogleIcon />}
-                onClick={handleGoogleSignIn}
-                sx={{
-                  py: 1,
-                  borderRadius: 1,
-                  textTransform: 'none',
-                }}
-              >
-                Google
-              </Button>
-              
-              <Button
-                fullWidth
-                variant="outlined"
-                startIcon={<GitHubIcon />}
-                onClick={handleGitHubSignIn}
-                sx={{
-                  py: 1,
-                  borderRadius: 1,
-                  textTransform: 'none',
-                }}
-              >
-                GitHub
-              </Button>
-            </Box>
-            
             <Box sx={{ textAlign: 'center' }}>
               <Typography variant="body2" color="text.secondary">
                 Don't have an account?{' '}
-                <Link href="#" variant="body2" fontWeight="medium">
+                <Link to="/signup" variant="body2" fontWeight="medium">
                   Sign up
                 </Link>
               </Typography>

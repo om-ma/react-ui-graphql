@@ -5,6 +5,14 @@ import Button from '@mui/material/Button';
 import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import Typography from '@mui/material/Typography';
+import Chip from '@mui/material/Chip';
+import Grid from '@mui/material/Grid';
+import CircularProgress from '@mui/material/CircularProgress';
 import {
   DataGrid,
   GridActionsCellItem,
@@ -19,6 +27,8 @@ import AddIcon from '@mui/icons-material/Add';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
+import GridViewIcon from '@mui/icons-material/GridView';
+import ViewListIcon from '@mui/icons-material/ViewList';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDialogs } from '../hooks/useDialogs/useDialogs';
 import useNotifications from '../hooks/useNotifications/useNotifications';
@@ -61,6 +71,7 @@ export default function EmployeeList() {
 
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<Error | null>(null);
+  const [viewMode, setViewMode] = React.useState<'grid' | 'tile'>('grid');
 
   const handlePaginationModelChange = React.useCallback(
     (model: GridPaginationModel) => {
@@ -313,6 +324,74 @@ export default function EmployeeList() {
     [handleRowEdit, handleRowDelete],
   );
 
+  const EmployeeTile = React.useCallback(
+    ({ employee }: { employee: Employee }) => (
+      <Card sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+        <CardContent sx={{ flex: 1 }}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
+            <Typography variant="h6" component="div">
+              {employee.name}
+            </Typography>
+            <Box sx={{ display: 'flex', gap: 0.5 }}>
+              <IconButton size="small" onClick={handleRowEdit(employee)}>
+                <EditIcon fontSize="small" />
+              </IconButton>
+              <IconButton size="small" onClick={handleRowDelete(employee)}>
+                <DeleteIcon fontSize="small" />
+              </IconButton>
+            </Box>
+          </Box>
+          
+          <Box sx={{ mb: 2 }}>
+            <Typography variant="body2" color="text.secondary">
+              ID: {employee.id}
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              Age: {employee.age}
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              Class: {employee.class}
+            </Typography>
+          </Box>
+
+          <Box sx={{ mb: 2 }}>
+            <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+              Subjects
+            </Typography>
+            <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
+              {employee.subjects.map((subject, index) => (
+                <Chip key={index} label={subject} size="small" variant="outlined" />
+              ))}
+            </Box>
+          </Box>
+
+          <Box sx={{ mb: 2 }}>
+            <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+              Attendance
+            </Typography>
+            <Typography variant="body2">
+              {employee.attendance && employee.attendance.length > 0 
+                ? `${employee.attendance.filter(Boolean).length}/${employee.attendance.length} days present`
+                : 'No attendance data'
+              }
+            </Typography>
+          </Box>
+
+          <Box sx={{ mt: 'auto' }}>
+            <Typography variant="caption" color="text.secondary">
+              Created: {employee.createdAt ? new Date(employee.createdAt).toLocaleDateString() : 'N/A'}
+            </Typography>
+            <br />
+            <Typography variant="caption" color="text.secondary">
+              Updated: {employee.updatedAt ? new Date(employee.updatedAt).toLocaleDateString() : 'N/A'}
+            </Typography>
+          </Box>
+        </CardContent>
+      </Card>
+    ),
+    [handleRowEdit, handleRowDelete],
+  );
+
   const pageTitle = 'Employees';
 
   return (
@@ -328,6 +407,24 @@ export default function EmployeeList() {
               </IconButton>
             </div>
           </Tooltip>
+          <ToggleButtonGroup
+            value={viewMode}
+            exclusive
+            onChange={(_, newViewMode) => {
+              if (newViewMode) {
+                setViewMode(newViewMode);
+              }
+            }}
+            size="small"
+            aria-label="view mode"
+          >
+            <ToggleButton value="grid" aria-label="grid view">
+              <ViewListIcon />
+            </ToggleButton>
+            <ToggleButton value="tile" aria-label="tile view">
+              <GridViewIcon />
+            </ToggleButton>
+          </ToggleButtonGroup>
           <Button
             variant="contained"
             onClick={handleCreateClick}
@@ -344,48 +441,66 @@ export default function EmployeeList() {
             <Alert severity="error">{error.message}</Alert>
           </Box>
         ) : (
-          <DataGrid
-            rows={rowsState.rows}
-            rowCount={rowsState.rowCount}
-            columns={columns}
-            pagination
-            sortingMode="server"
-            filterMode="server"
-            paginationMode="server"
-            paginationModel={paginationModel}
-            onPaginationModelChange={handlePaginationModelChange}
-            sortModel={sortModel}
-            onSortModelChange={handleSortModelChange}
-            filterModel={filterModel}
-            onFilterModelChange={handleFilterModelChange}
-            disableRowSelectionOnClick
-            onRowClick={handleRowClick}
-            loading={isLoading}
-            initialState={initialState}
-            showToolbar
-            pageSizeOptions={[5, INITIAL_PAGE_SIZE, 25]}
-            sx={{
-              [`& .${gridClasses.columnHeader}, & .${gridClasses.cell}`]: {
-                outline: 'transparent',
-              },
-              [`& .${gridClasses.columnHeader}:focus-within, & .${gridClasses.cell}:focus-within`]:
-                {
-                  outline: 'none',
+          viewMode === 'grid' ? (
+            <DataGrid
+              rows={rowsState.rows}
+              rowCount={rowsState.rowCount}
+              columns={columns}
+              pagination
+              sortingMode="server"
+              filterMode="server"
+              paginationMode="server"
+              paginationModel={paginationModel}
+              onPaginationModelChange={handlePaginationModelChange}
+              sortModel={sortModel}
+              onSortModelChange={handleSortModelChange}
+              filterModel={filterModel}
+              onFilterModelChange={handleFilterModelChange}
+              disableRowSelectionOnClick
+              onRowClick={handleRowClick}
+              loading={isLoading}
+              initialState={initialState}
+              showToolbar
+              pageSizeOptions={[5, INITIAL_PAGE_SIZE, 25]}
+              sx={{
+                [`& .${gridClasses.columnHeader}, & .${gridClasses.cell}`]: {
+                  outline: 'transparent',
                 },
-              [`& .${gridClasses.row}:hover`]: {
-                cursor: 'pointer',
-              },
-            }}
-            slotProps={{
-              loadingOverlay: {
-                variant: 'circular-progress',
-                noRowsVariant: 'circular-progress',
-              },
-              baseIconButton: {
-                size: 'small',
-              },
-            }}
-          />
+                [`& .${gridClasses.columnHeader}:focus-within, & .${gridClasses.cell}:focus-within`]:
+                  {
+                    outline: 'none',
+                  },
+                [`& .${gridClasses.row}:hover`]: {
+                  cursor: 'pointer',
+                },
+              }}
+              slotProps={{
+                loadingOverlay: {
+                  variant: 'circular-progress',
+                  noRowsVariant: 'circular-progress',
+                },
+                baseIconButton: {
+                  size: 'small',
+                },
+              }}
+            />
+          ) : (
+            <Box sx={{ p: 2 }}>
+              {isLoading ? (
+                <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: 200 }}>
+                  <CircularProgress />
+                </Box>
+              ) : (
+                <Grid container spacing={3}>
+                  {rowsState.rows.map((employee) => (
+                    <Grid item xs={12} sm={6} md={4} lg={3} key={employee.id}>
+                      <EmployeeTile employee={employee} />
+                    </Grid>
+                  ))}
+                </Grid>
+              )}
+            </Box>
+          )
         )}
       </Box>
     </PageContainer>

@@ -169,7 +169,7 @@ export default function EmployeeList() {
 
   React.useEffect(() => {
     loadData();
-  }, [loadData]);
+  }, [paginationModel, sortModel, filterModel]);
 
   const handleRefresh = React.useCallback(() => {
     if (!isLoading) {

@@ -40,7 +40,7 @@ export const authService = {
       }
     `;
 
-    const response = await pa.request(mutation, { registerInput });
+    const response = await gqlClient.request(mutation, { registerInput });
     return response.register;
   },
 };

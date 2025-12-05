@@ -32,9 +32,12 @@
     "web-vitals": "^2.1.4"
   },
   "scripts": {
-    "start": "react-scripts start",
-    "build": "react-scripts build",
-    "test": "react-scripts test",
+    "start": "craco start",
+    "build": "NODE_OPTIONS=\"--max-old-space-size=8192\" craco build",
+    "build:prod": "NODE_OPTIONS=\"--max-old-space-size=8192 --max-semi-space-size=1024\" craco build",
+    "build:optimized": "./build.sh",
+    "build:craco": "NODE_OPTIONS=\"--max-old-space-size=8192 --max-semi-space-size=1024\" craco build",
+    "test": "craco test",
     "eject": "react-scripts eject"
   },
   "eslintConfig": {
@@ -54,5 +57,8 @@
       "last 1 firefox version",
       "last 1 safari version"
     ]
+  },
+  "devDependencies": {
+    "@craco/craco": "^7.1.0"
   }
 }
